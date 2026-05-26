@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>Web应用开发刷题系统</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3b82f6',
+                        success: '#10b981',
+                        danger: '#ef4444',
+                        warning: '#f59e0b',
+                        dark: '#1e293b'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 移动端优化 */
+        @media (max-width: 768px) {
+            body { font-size: 14px; }
+            .mode-card { padding: 1rem !important; }
+            .mode-card i { font-size: 2rem !important; }
+            .mode-card h3 { font-size: 1rem !important; }
+            nav h1 { font-size: 1rem !important; }
+            #progress-text { font-size: 0.75rem !important; }
+            #reset-btn { padding: 0.5rem 0.75rem !important; font-size: 0.75rem !important; }
+            #question-text { font-size: 1rem !important; }
+            .option-item { padding: 0.75rem !important; }
+            #answer-sheet button { width: 2rem !important; height: 2rem !important; font-size: 0.75rem !important; }
+            textarea { font-size: 14px !important; }
+        }
+        /* 触摸优化 */
+        button, .mode-card, input, textarea {
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+        /* 防止iOS缩放 */
+        input, textarea, select {
+            font-size: 16px !important;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- 导航栏 -->
+    <nav class="bg-white shadow-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-14 sm:h-16">
+                <div class="flex items-center">
+                    <h1 class="text-base sm:text-xl font-bold text-primary">Web刷题系统</h1>
+                </div>
+                <div class="flex items-center space-x-2 sm:space-x-4">
+                    <span id="progress-text" class="text-xs sm:text-sm text-gray-600">进度: 0/0</span>
+                    <button id="reset-btn" class="px-2 py-1 sm:px-3 sm:py-1 text-xs sm:text-sm bg-gray-200 hover:bg-gray-300 rounded-md transition">
+                        <i class="fa fa-refresh mr-1"></i><span class="hidden sm:inline">重置</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主容器 -->
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8">
+        <!-- 模式选择 -->
+        <div id="mode-selection" class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 mb-6 sm:mb-8">
+            <div class="bg-white rounded-lg shadow-md p-4 sm:p-6 hover:shadow-lg transition cursor-pointer mode-card" data-mode="all">
+                <div class="text-center">
+                    <i class="fa fa-book text-3xl sm:text-4xl text-primary mb-2 sm:mb-4"></i>
+                    <h3 class="text-sm sm:text-lg font-semibold mb-1 sm:mb-2">全部题目</h3>
+                    <p class="text-gray-600 text-xs sm:text-sm">按顺序练习所有题目</p>
+                </div>
+            </div>
+            <div class="bg-white rounded-lg shadow-md p-4 sm:p-6 hover:shadow-lg transition cursor-pointer mode-card" data-mode="single">
+                <div class="text-center">
+                    <i class="fa fa-dot-circle-o text-3xl sm:text-4xl text-blue-500 mb-2 sm:mb-4"></i>
+                    <h3 class="text-sm sm:text-lg font-semibold mb-1 sm:mb-2">单选题</h3>
+                    <p class="text-gray-600 text-xs sm:text-sm">专项练习单选题</p>
+                </div>
+            </div>
+            <div class="bg-white rounded-lg shadow-md p-4 sm:p-6 hover:shadow-lg transition cursor-pointer mode-card" data-mode="multiple">
+                <div class="text-center">
+                    <i class="fa fa-check-square-o text-3xl sm:text-4xl text-green-500 mb-2 sm:mb-4"></i>
+                    <h3 class="text-sm sm:text-lg font-semibold mb-1 sm:mb-2">多选题</h3>
+                    <p class="text-gray-600 text-xs sm:text-sm">专项练习多选题</p>
+                </div>
+            </div>
+            <div class="bg-white rounded-lg shadow-md p-4 sm:p-6 hover:shadow-lg transition cursor-pointer mode-card" data-mode="judge">
+                <div class="text-center">
+                    <i class="fa fa-check text-3xl sm:text-4xl text-yellow-500 mb-2 sm:mb-4"></i>
+                    <h3 class="text-sm sm:text-lg font-semibold mb-1 sm:mb-2">判断题</h3>
+                    <p class="text-gray-600 text-xs sm:text-sm">专项练习判断题</p>
+                </div>
+            </div>
+            <div class="bg-white rounded-lg shadow-md p-4 sm:p-6 hover:shadow-lg transition cursor-pointer mode-card" data-mode="short">
+                <div class="text-center">
+                    <i class="fa fa-pencil text-3xl sm:text-4xl text-purple-500 mb-2 sm:mb-4"></i>
+                    <h3 class="text-sm sm:text-lg font-semibold mb-1 sm:mb-2">简答题</h3>
+                    <p class="text-gray-600 text-xs sm:text-sm">专项练习简答题</p>
+                </div>
+            </div>
+            <div class="bg-white rounded-lg shadow-md p-4 sm:p-6 hover:shadow-lg transition cursor-pointer mode-card" data-mode="program">
+                <div class="text-center">
+                    <i class="fa fa-code text-3xl sm:text-4xl text-indigo-500 mb-2 sm:mb-4"></i>
+                    <h3 class="text-sm sm:text-lg font-semibold mb-1 sm:mb-2">程序题</h3>
+                    <p class="text-gray-600 text-xs sm:text-sm">专项练习程序题</p>
+                </div>
+            </div>
+            <div class="bg-white rounded-lg shadow-md p-4 sm:p-6 hover:shadow-lg transition cursor-pointer mode-card" data-mode="wrong">
+                <div class="text-center">
+                    <i class="fa fa-exclamation-triangle text-3xl sm:text-4xl text-red-500 mb-2 sm:mb-4"></i>
+                    <h3 class="text-sm sm:text-lg font-semibold mb-1 sm:mb-2">错题本</h3>
+                    <p class="text-gray-600 text-xs sm:text-sm">复习做错的题目</p>
+                </div>
+            </div>
+            <div class="bg-white rounded-lg shadow-md p-4 sm:p-6 hover:shadow-lg transition cursor-pointer mode-card" data-mode="exam">
+                <div class="text-center">
+                    <i class="fa fa-graduation-cap text-3xl sm:text-4xl text-orange-500 mb-2 sm:mb-4"></i>
+                    <h3 class="text-sm sm:text-lg font-semibold mb-1 sm:mb-2">模拟考试</h3>
+                    <p class="text-gray-600 text-xs sm:text-sm">随机抽取50题考试</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 答题区域 -->
+        <div id="quiz-area" class="hidden">
+            <div class="bg-white rounded-lg shadow-md p-3 sm:p-6 mb-4 sm:mb-6">
+                <div class="flex justify-between items-center mb-3 sm:mb-4">
+                    <button id="back-btn" class="px-3 py-1.5 sm:px-4 sm:py-2 text-sm sm:text-base bg-gray-200 hover:bg-gray-300 rounded-md transition">
+                        <i class="fa fa-arrow-left mr-1 sm:mr-2"></i><span class="hidden sm:inline">返回</span>
+                    </button>
+                    <div class="flex items-center space-x-2 sm:space-x-4">
+                        <span id="question-counter" class="text-xs sm:text-sm text-gray-600">第 1 题</span>
+                        <div class="w-20 sm:w-32 bg-gray-200 rounded-full h-1.5 sm:h-2">
+                            <div id="progress-bar" class="bg-primary h-1.5 sm:h-2 rounded-full transition-all" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 题目内容 -->
+                <div id="question-container" class="mb-4 sm:mb-6">
+                    <div id="question-type" class="inline-block px-2 py-0.5 sm:px-3 sm:py-1 bg-primary text-white text-xs sm:text-sm rounded-full mb-2 sm:mb-4"></div>
+                    <h2 id="question-text" class="text-base sm:text-lg font-medium mb-3 sm:mb-4"></h2>
+                    <div id="options-container" class="space-y-2 sm:space-y-3"></div>
+                </div>
+
+                <!-- 答案和解析 -->
+                <div id="answer-container" class="hidden mb-4 sm:mb-6 p-3 sm:p-4 rounded-lg">
+                    <div id="correct-answer" class="mb-2"></div>
+                    <div id="explanation" class="text-sm sm:text-base text-gray-700"></div>
+                </div>
+
+                <!-- 操作按钮 -->
+                <div class="flex justify-between gap-2">
+                    <button id="prev-btn" class="flex-1 px-4 py-2 sm:px-6 sm:py-2 text-sm sm:text-base bg-gray-200 hover:bg-gray-300 rounded-md transition disabled:opacity-50 disabled:cursor-not-allowed">
+                        <i class="fa fa-chevron-left mr-1 sm:mr-2"></i>上一题
+                    </button>
+                    <button id="next-btn" class="flex-1 px-4 py-2 sm:px-6 sm:py-2 text-sm sm:text-base bg-primary hover:bg-blue-600 text-white rounded-md transition">
+                        下一题<i class="fa fa-chevron-right ml-1 sm:ml-2"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 答题卡 -->
+            <div class="bg-white rounded-lg shadow-md p-3 sm:p-6">
+                <h3 class="text-base sm:text-lg font-semibold mb-2 sm:mb-4">答题卡</h3>
+                <div id="answer-sheet" class="grid grid-cols-8 sm:grid-cols-8 md:grid-cols-10 gap-1.5 sm:gap-2"></div>
+            </div>
+        </div>
+
+        <!-- 考试结果 -->
+        <div id="result-area" class="hidden">
+            <div class="bg-white rounded-lg shadow-md p-8 text-center">
+                <i class="fa fa-trophy text-6xl text-yellow-500 mb-4"></i>
+                <h2 class="text-2xl font-bold mb-4">考试完成！</h2>
+                <div class="text-4xl font-bold text-primary mb-6" id="score">0分</div>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+                    <div class="bg-gray-50 p-4 rounded-lg">
+                        <div class="text-2xl font-bold text-primary" id="total-questions">0</div>
+                        <div class="text-gray-600">总题数</div>
+                    </div>
+                    <div class="bg-green-50 p-4 rounded-lg">
+                        <div class="text-2xl font-bold text-success" id="correct-answers">0</div>
+                        <div class="text-gray-600">答对</div>
+                    </div>
+                    <div class="bg-red-50 p-4 rounded-lg">
+                        <div class="text-2xl font-bold text-danger" id="wrong-answers">0</div>
+                        <div class="text-gray-600">答错</div>
+                    </div>
+                    <div class="bg-yellow-50 p-4 rounded-lg">
+                        <div class="text-2xl font-bold text-warning" id="accuracy">0%</div>
+                        <div class="text-gray-600">正确率</div>
+                    </div>
+                </div>
+                <div class="space-x-4">
+                    <button id="back-to-menu-btn" class="px-6 py-2 bg-gray-200 hover:bg-gray-300 rounded-md transition">
+                        返回菜单
+                    </button>
+                    <button id="view-wrong-btn" class="px-6 py-2 bg-danger hover:bg-red-600 text-white rounded-md transition">
+                        查看错题
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 完整扩充版题库
+        const questionBank = {
+            single: [
+                {id: 1, question: "Servlet中用于处理POST请求的方法是?", options: ["doGet()", "doPost()", "service()", "init()"], answer: [1], explanation: "在Servlet中,doGet()处理GET请求,doPost()处理POST请求,service()方法根据请求类型调用相应的doXXX方法,init()是初始化方法。"},
+                {id: 2, question: "JSP隐式对象request对应的类是?", options: ["HttpServletResponse", "HttpSession", "HttpServletRequest", "ServletContext"], answer: [2], explanation: "JSP的隐式对象request对应的是HttpServletRequest类,用于封装客户端请求信息。"},
+                {id: 3, question: "HTTP协议中,状态码200表示?", options: ["请求成功", "资源未找到", "服务器内部错误", "临时重定向"], answer: [0], explanation: "HTTP状态码200表示请求成功,404是资源未找到,500是服务器错误。"},
+                {id: 4, question: "JDBC中用于执行SQL更新操作的接口方法是?", options: ["executeQuery()", "executeUpdate()", "executeBatch()", "execute()"], answer: [1], explanation: "executeUpdate()用于执行INSERT/UPDATE/DELETE操作。"},
+                {id: 5, question: "MVC模式中,View层的主要职责是?", options: ["处理业务逻辑", "管理数据库", "展示界面", "接收请求"], answer: [2], explanation: "View负责展示数据,Controller处理请求,Model处理业务逻辑。"},
+                {id: 6, question: "Tomcat默认HTTP端口是?", options: ["80", "8080", "3306", "22"], answer: [1], explanation: "Tomcat默认端口8080,MySQL默认3306,HTTP默认80。"},
+                {id: 7, question: "JSP中用于转发请求的标签是?", options: ["<jsp:redirect>", "<jsp:forward>", "<jsp:include>", "<jsp:param>"], answer: [1], explanation: "<jsp:forward>用于请求转发,将请求转发到另一个资源。"},
+                {id: 8, question: "Servlet中用于存储会话信息的对象是?", options: ["HttpServletRequest", "HttpServletResponse", "HttpSession", "ServletContext"], answer: [2], explanation: "HttpSession用于在多个请求之间保存用户状态信息。"},
+                {id: 9, question: "以下哪个不是JSP的内置对象?", options: ["out", "response", "pageContext", "application"], answer: [1], explanation: "JSP九大内置对象:out、request、pageContext、session、application、config、page、exception、response。"},
+                {id: 10, question: "JDBC连接数据库的第一步是?", options: ["创建Statement", "加载驱动", "获取Connection", "执行SQL"], answer: [1], explanation: "JDBC连接步骤:加载驱动→获取连接→创建Statement→执行SQL→处理结果→关闭资源。"}
+            ],
+            multiple: [
+                {id: 1, question: "以下哪些是HTTP请求方法?", options: ["GET", "POST", "PUT", "DELETE"], answer: [0,1,2,3], explanation: "HTTP核心方法包含GET/POST/PUT/DELETE。"},
+                {id: 2, question: "Servlet生命周期方法?", options: ["init()", "service()", "destroy()", "main()"], answer: [0,1,2], explanation: "Servlet生命周期:初始化、服务、销毁。"},
+                {id: 3, question: "JSP指令包括?", options: ["page", "include", "taglib", "forward"], answer: [0,1,2], explanation: "JSP三大指令:page、include、taglib。"},
+                {id: 4, question: "以下哪些是JSP内置对象?", options: ["request", "response", "out", "session"], answer: [0,1,2,3], explanation: "JSP包含request、response、out、session等九大内置对象。"},
+                {id: 5, question: "MVC设计模式中包含哪些组件?", options: ["Model", "View", "Controller", "Service"], answer: [0,1,2], explanation: "MVC包含Model(模型)、View(视图)、Controller(控制器)三个组件。"},
+                {id: 6, question: "以下哪些属于HTTP状态码?", options: ["200", "404", "500", "600"], answer: [0,1,2], explanation: "200成功、404未找到、500服务器错误,600不是标准HTTP状态码。"}
+            ],
+            judge: [
+                {id: 1, question: "JSP最终会被编译成Servlet执行。", answer: true, explanation: "JSP本质就是Servlet,容器会自动编译。"},
+                {id: 2, question: "GET请求参数会显示在URL中。", answer: true, explanation: "GET参数拼接在URL,POST在请求体。"},
+                {id: 3, question: "Servlet的init()方法每次请求都会调用。", answer: false, explanation: "init()仅初始化调用一次,service()每次请求调用。"},
+                {id: 4, question: "HTTP协议是无状态协议。", answer: true, explanation: "HTTP本身不保存状态信息,需要借助Cookie/Session实现状态管理。"},
+                {id: 5, question: "JSP中的<%! %>声明的变量是局部变量。", answer: false, explanation: "<%! %>声明的是成员变量,<% %>声明的才是局部变量。"},
+                {id: 6, question: "request.getRequestDispatcher().forward()是请求转发。", answer: true, explanation: "forward()是服务器端转发,客户端只发一次请求。"}
+            ],
+            short: [
+                {id: 1, question: "简述GET和POST的区别", answer: "1.GET参数在URL,POST在请求体;2.GET不安全,POST相对安全;3.GET有长度限制,POST无;4.GET可缓存,POST不可缓存。", explanation: "GET用于查询,POST用于提交敏感数据。"},
+                {id: 2, question: "Servlet生命周期", answer: "1.初始化:init()执行一次;2.服务:service()处理请求;3.销毁:destroy()释放资源。", explanation: "Servlet单例多线程,由Web容器管理生命周期。"},
+                {id: 3, question: "简述Cookie和Session的区别", answer: "1.Cookie数据存在客户端,Session存在服务器;2.Cookie安全性低,Session高;3.Cookie有大小限制,Session无;4.Session依赖Cookie传递ID。", explanation: "两者都用于会话管理,但存储位置不同。"},
+                {id: 4, question: "什么是MVC设计模式?", answer: "MVC是Model-View-Controller的缩写,Model处理业务逻辑和数据,View负责展示,Controller接收请求并协调Model和View。", explanation: "MVC实现代码分层,提高可维护性。"}
+            ],
+            program: [
+                {id: 1, question: "JSP代码<% int a=5; out.print(a++); %>输出什么?", answer: "5", explanation: "a++是先取值后自增,输出5,执行后a=6。"},
+                {id: 2, question: "request.setAttribute('a','123'); sendRedirect('test.jsp'); 页面能取到a吗?", answer: "不能", explanation: "重定向是新请求,原request域数据丢失。"},
+                {id: 3, question: "写出JDBC连接数据库的核心步骤代码关键词", answer: "Class.forName,DriverManager.getConnection,createStatement,executeQuery,ResultSet,close", explanation: "加载驱动、获取连接、创建Statement、执行SQL、处理结果、关闭资源。"},
+                {id: 4, question: "<% int x=10; if(x>5){ out.print('A'); }else{ out.print('B'); } %>输出什么?", answer: "A", explanation: "x=10大于5,条件成立,输出A。"},
+                {id: 5, question: "session.setAttribute('user','admin'); session.getAttribute('user')返回值是什么?", answer: "admin", explanation: "getAttribute()返回之前setAttribute()存储的值。"}
+            ]
+        };
+
+        // 全局变量
+        let currentMode = '';
+        let currentQuestions = [];
+        let currentIndex = 0;
+        let userAnswers = {};
+        let wrongQuestions = JSON.parse(localStorage.getItem('wrongQuestions') || '{}');
+        let answeredQuestions = JSON.parse(localStorage.getItem('answeredQuestions') || '{}');
+
+        // DOM元素
+        const modeSelection = document.getElementById('mode-selection');
+        const quizArea = document.getElementById('quiz-area');
+        const resultArea = document.getElementById('result-area');
+        const questionType = document.getElementById('question-type');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const answerContainer = document.getElementById('answer-container');
+        const correctAnswer = document.getElementById('correct-answer');
+        const explanation = document.getElementById('explanation');
+        const questionCounter = document.getElementById('question-counter');
+        const progressBar = document.getElementById('progress-bar');
+        const progressText = document.getElementById('progress-text');
+        const answerSheet = document.getElementById('answer-sheet');
+        const nextBtn = document.getElementById('next-btn');
+        const prevBtn = document.getElementById('prev-btn');
+        const backBtn = document.getElementById('back-btn');
+        const resetBtn = document.getElementById('reset-btn');
+        const backToMenuBtn = document.getElementById('back-to-menu-btn');
+        const viewWrongBtn = document.getElementById('view-wrong-btn');
+
+        // 初始化
+        function init() {
+            updateProgressText();
+            bindEvents();
+        }
+
+        // 绑定事件
+        function bindEvents() {
+            // 模式选择
+            document.querySelectorAll('.mode-card').forEach(card => {
+                card.addEventListener('click', () => startQuiz(card.dataset.mode));
+            });
+            // 下一题
+            nextBtn.addEventListener('click', () => {
+                currentIndex < currentQuestions.length - 1 ? (currentIndex++, renderQuestion()) : showResult();
+            });
+            // 上一题
+            prevBtn.addEventListener('click', () => currentIndex > 0 && (currentIndex--, renderQuestion()));
+            // 返回菜单
+            backBtn.addEventListener('click', showModeSelection);
+            backToMenuBtn.addEventListener('click', showModeSelection);
+            // 重置进度
+            resetBtn.addEventListener('click', () => {
+                if(confirm('确定重置所有进度？')){
+                    answeredQuestions = {}; wrongQuestions = {};
+                    localStorage.setItem('answeredQuestions','{}');
+                    localStorage.setItem('wrongQuestions','{}');
+                    updateProgressText(); alert('进度已重置');
+                }
+            });
+            // 查看错题
+            viewWrongBtn.addEventListener('click', () => startQuiz('wrong'));
+        }
+
+        // 开始答题
+        function startQuiz(mode) {
+            currentMode = mode; currentIndex = 0; userAnswers = {};
+            // 题目筛选
+            switch(mode){
+                case 'all': currentQuestions = [...questionBank.single.map(q=>({...q,type:'single'})),...questionBank.multiple.map(q=>({...q,type:'multiple'})),...questionBank.judge.map(q=>({...q,type:'judge'})),...questionBank.short.map(q=>({...q,type:'short'})),...questionBank.program.map(q=>({...q,type:'program'}))]; break;
+                case 'single': currentQuestions = questionBank.single.map(q=>({...q,type:'single'})); break;
+                case 'multiple': currentQuestions = questionBank.multiple.map(q=>({...q,type:'multiple'})); break;
+                case 'judge': currentQuestions = questionBank.judge.map(q=>({...q,type:'judge'})); break;
+                case 'short': currentQuestions = questionBank.short.map(q=>({...q,type:'short'})); break;
+                case 'program': currentQuestions = questionBank.program.map(q=>({...q,type:'program'})); break;
+                case 'wrong': currentQuestions = []; for(let t in wrongQuestions) wrongQuestions[t].forEach(id=>{const q=questionBank[t].find(x=>x.id==id);q&&currentQuestions.push({...q,type:t});}); if(currentQuestions.length===0){alert('暂无错题');return;} break;
+                case 'exam': {
+                    const all=[...questionBank.single.map(q=>({...q,type:'single'})),...questionBank.multiple.map(q=>({...q,type:'multiple'})),...questionBank.judge.map(q=>({...q,type:'judge'}))];
+                    currentQuestions=shuffleArray(all).slice(0,50);
+                    break;
+                }
+            }
+            renderQuestion(); renderAnswerSheet();
+            modeSelection.classList.add('hidden'); quizArea.classList.remove('hidden'); resultArea.classList.add('hidden');
+        }
+
+        // 渲染题目（核心优化：选择后自动判分）
+        function renderQuestion() {
+            const q = currentQuestions[currentIndex];
+            const typeMap = {single:'单选题',multiple:'多选题',judge:'判断题',short:'简答题',program:'程序题'};
+            questionType.textContent = typeMap[q.type];
+            questionText.innerHTML = q.question.replace(/\n/g,'<br>');
+            optionsContainer.innerHTML = '';
+            answerContainer.classList.add('hidden');
+
+            // 单选/多选/判断：渲染选项 + 选择后自动提交
+            if(['single','multiple','judge'].includes(q.type)){
+                let opts = q.type==='judge' ? ['对','错'] : q.options;
+                opts.forEach((opt,i)=>{
+                    const div = document.createElement('div');
+                    div.className = 'flex items-center p-3 sm:p-4 border-2 rounded-lg cursor-pointer hover:bg-gray-50 active:bg-blue-50 transition option-item';
+                    const checked = userAnswers[currentIndex]?.includes(i) ? 'checked' : '';
+                    div.innerHTML = `<input type="${q.type==='single'||q.type==='judge'?'radio':'checkbox'}" name="ans" value="${i}" class="mr-2 sm:mr-3 w-4 h-4 sm:w-5 sm:h-5" ${checked}><span class="text-sm sm:text-base">${q.type!=='judge'?String.fromCharCode(65+i)+'. ':''}${opt}</span>`;
+                    // 核心：点击选项后自动保存答案 + 判分
+                    div.addEventListener('click',()=>{
+                        const input = div.querySelector('input');
+                        if(q.type==='single'||q.type==='judge'){
+                            userAnswers[currentIndex] = [i];
+                            document.querySelectorAll('input[name="ans"]').forEach(x=>x.checked=false);
+                            input.checked = true;
+                        }else{
+                            userAnswers[currentIndex] ??= [];
+                            input.checked ? userAnswers[currentIndex] = userAnswers[currentIndex].filter(x=>x!==i) : userAnswers[currentIndex].push(i);
+                            input.checked = !input.checked;
+                        }
+                        autoCheckAnswer(); // 自动判分
+                    });
+                    optionsContainer.appendChild(div);
+                });
+            }else{
+                // 简答/程序题:显示输入框和提交按钮
+                const textarea = document.createElement('textarea');
+                textarea.className = 'w-full p-3 sm:p-4 border-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-sm sm:text-base';
+                textarea.rows = 4;
+                textarea.placeholder = '请输入你的答案...';
+                textarea.value = userAnswers[currentIndex] || '';
+                textarea.id = 'answer-textarea';
+                textarea.addEventListener('input', () => {
+                    userAnswers[currentIndex] = textarea.value;
+                });
+                optionsContainer.appendChild(textarea);
+                            
+                const submitBtn = document.createElement('button');
+                submitBtn.className = 'mt-3 w-full sm:w-auto px-6 py-3 text-sm sm:text-base bg-primary hover:bg-blue-600 text-white rounded-md transition active:bg-blue-700';
+                submitBtn.id = 'submit-answer-btn';
+                submitBtn.textContent = '提交答案';
+                submitBtn.addEventListener('click', () => {
+                    // 确保最新的答案已保存
+                    userAnswers[currentIndex] = textarea.value;
+                    autoCheckAnswer();
+                });
+                optionsContainer.appendChild(submitBtn);
+            }
+
+            prevBtn.disabled = currentIndex === 0;
+            updateProgress();
+        }
+
+        // 自动判分(无提交按钮,直接显示结果)
+        function autoCheckAnswer() {
+            const q = currentQuestions[currentIndex];
+            answerContainer.classList.remove('hidden');
+            answerContainer.className = 'mb-6 p-4 rounded-lg';
+                    
+            let isCorrect = false;
+            // 判分逻辑
+            if(['single','judge'].includes(q.type)) {
+                isCorrect = userAnswers[currentIndex]?.[0] === q.answer[0];
+            }
+            else if(q.type==='multiple') {
+                isCorrect = userAnswers[currentIndex] && 
+                           userAnswers[currentIndex].length===q.answer.length && 
+                           userAnswers[currentIndex].every(i=>q.answer.includes(i));
+            }
+            else {
+                // 简答/程序题:关键词匹配判分
+                const userAns = (userAnswers[currentIndex] || '').trim();
+                const correctAns = q.answer.trim();
+                
+                // 完全匹配
+                if(userAns === correctAns) {
+                    isCorrect = true;
+                }
+                // 用户答案为空
+                else if(userAns.length === 0) {
+                    isCorrect = false;
+                }
+                else {
+                    // 关键词匹配
+                    const keywords = correctAns.split(/[,，;；、\s]+/).filter(k => k.length > 1);
+                    if(keywords.length > 0) {
+                        const matchCount = keywords.filter(kw => userAns.includes(kw)).length;
+                        const matchRate = matchCount / keywords.length;
+                        isCorrect = matchRate >= 0.5;
+                        // 输出匹配详情用于调试
+                        console.log('关键词匹配:', {keywords, matchCount, matchRate, isCorrect});
+                    }
+                    else {
+                        // 如果无法提取关键词,使用包含判断
+                        isCorrect = userAns.includes(correctAns) || correctAns.includes(userAns);
+                    }
+                }
+            }
+        
+            // 显示结果
+            if(isCorrect){
+                answerContainer.classList.add('bg-green-50','border','border-green-200');
+                correctAnswer.innerHTML = `<span class="text-success font-bold"><i class="fa fa-check-circle mr-2"></i>回答正确</span>`;
+            }else{
+                answerContainer.classList.add('bg-red-50','border','border-red-200');
+                let ansText = q.type==='judge' ? (q.answer[0]?'对':'错') : (q.type==='multiple' ? q.answer.map(i=>String.fromCharCode(65+i)).join(',') : q.answer);
+                correctAnswer.innerHTML = `<span class="text-danger font-bold"><i class="fa fa-times-circle mr-2"></i>回答错误</span> 参考答案：${ansText}`;
+            }
+            explanation.innerHTML = `<strong>解析：</strong>${q.explanation.replace(/\n/g,'<br>')}<br><br><strong>你的答案：</strong><span class="text-gray-700">${userAnswers[currentIndex] || '未作答'}</span>`;
+        
+            // 简答题判分后保持文本框可编辑
+            if(['short','program'].includes(q.type)) {
+                const textarea = document.getElementById('answer-textarea');
+                const submitBtn = document.getElementById('submit-answer-btn');
+                if(textarea) {
+                    textarea.disabled = false;
+                    textarea.classList.add('bg-gray-50');
+                }
+                if(submitBtn) {
+                    submitBtn.textContent = '重新提交';
+                    submitBtn.classList.remove('bg-primary');
+                    submitBtn.classList.add('bg-warning');
+                }
+            }
+        
+            // 保存进度
+            saveAnswerRecord(q,isCorrect);
+            updateAnswerSheet(currentIndex,isCorrect);
+            updateProgressText();
+        }
+
+        // 保存答题记录
+        function saveAnswerRecord(q,isCorrect){
+            const key = `${q.type}-${q.id}`;
+            answeredQuestions[key] = isCorrect;
+            if(!isCorrect){
+                wrongQuestions[q.type] ??= [];
+                !wrongQuestions[q.type].includes(q.id) && wrongQuestions[q.type].push(q.id);
+            }else{
+                wrongQuestions[q.type] && (wrongQuestions[q.type] = wrongQuestions[q.type].filter(id=>id!==q.id));
+                wrongQuestions[q.type]?.length===0 && delete wrongQuestions[q.type];
+            }
+            localStorage.setItem('answeredQuestions',JSON.stringify(answeredQuestions));
+            localStorage.setItem('wrongQuestions',JSON.stringify(wrongQuestions));
+        }
+
+        // 答题卡
+        function renderAnswerSheet(){answerSheet.innerHTML='';currentQuestions.forEach((_,i)=>{const btn=document.createElement('button');btn.className='w-8 h-8 text-sm rounded-md border';btn.textContent=i+1;btn.addEventListener('click',()=>{currentIndex=i;renderQuestion();});answerSheet.appendChild(btn);});}
+        function updateAnswerSheet(i,correct){answerSheet.querySelectorAll('button')[i].className=`w-8 h-8 text-sm rounded-md text-white ${correct?'bg-success':'bg-danger'}`;}
+
+        // 进度更新
+        function updateProgress(){questionCounter.textContent=`第 ${currentIndex+1} 题 / 共 ${currentQuestions.length} 题`;progressBar.style.width=`${((currentIndex+1)/currentQuestions.length)*100}%`;}
+        function updateProgressText(){const total=Object.keys(answeredQuestions).length;const correct=Object.values(answeredQuestions).filter(Boolean).length;progressText.textContent=`已完成：${total} 题 | 正确率：${total?Math.round((correct/total)*100):0}%`;}
+
+        // 显示结果
+        function showResult(){
+            const total=currentQuestions.length;
+            const correct=currentQuestions.filter((q,i)=>answeredQuestions[`${q.type}-${q.id}`]).length;
+            const wrong=total-correct;
+            document.getElementById('total-questions').textContent=total;
+            document.getElementById('correct-answers').textContent=correct;
+            document.getElementById('wrong-answers').textContent=wrong;
+            document.getElementById('accuracy').textContent=`${total?Math.round((correct/total)*100):0}%`;
+            document.getElementById('score').textContent=`${total?Math.round((correct/total)*100):0}分`;
+            quizArea.classList.add('hidden');resultArea.classList.remove('hidden');
+        }
+
+        // 切换界面
+        function showModeSelection(){modeSelection.classList.remove('hidden');quizArea.classList.add('hidden');resultArea.classList.add('hidden');}
+        // 数组洗牌
+        function shuffleArray(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+        // 启动
+        init();
+    </script>
+</body>
+</html>
